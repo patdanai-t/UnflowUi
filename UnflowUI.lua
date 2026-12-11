@@ -12,6 +12,7 @@ local WHITE, SUB = rgb(255,255,255), rgb(90,200,255)
 local PANEL, PANEL2, DEEP = rgb(8,38,82), rgb(11,50,104), rgb(5,24,56)
 local LINE, OFF = rgb(40,150,235), rgb(92,108,135)
 
+local BASE = "https://raw.githubusercontent.com/patdanai-t/UnflowUi/refs/heads/main/"
 local Library = {}
 Library.__index = Library
 
@@ -102,151 +103,6 @@ function Library:Notify(title, text)
 	self.NoteTitle.Text, self.NoteText.Text = title, text or ""
 end
 
-function Library.CreateWindow(cfg)
-	cfg = cfg or {}
-	local self = setmetatable({Connections = {}, Painters = {}, Flags = {}, Tabs = {}, Rows = {},
-		Accent = rgb(0,170,255), Animations = true, Config = cfg.ConfigFile or "unflow_config.json",
-		OnUnload = cfg.OnUnload, ToggleKeys = {Enum.KeyCode.RightShift, Enum.KeyCode.Insert}}, Library)
-
-	local gui = new("ScreenGui", {Name = "UnflowUI", ResetOnSpawn = false, IgnoreGuiInset = true,
-		DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
-	gui.Parent = (gethui and gethui()) or Players.LocalPlayer:WaitForChild("PlayerGui")
-	self.Gui = gui
-
-	local root = new("Frame", {AnchorPoint = Vector2.new(.5,.5), Position = sc(.5,.5),
-		Size = off(1536,1024), BackgroundTransparency = 1}, gui)
-	local scale = new("UIScale", {}, root)
-	self.Root = root
-	local zoom = 0.82
-	local function fit()
-		local v = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.min(v.X / 1536, v.Y / 1024) * zoom
-	end
-	fit()
-	self:Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), fit)
-
-	-- ตัวหน้าต่าง + กรอบน้ำ
-	local body = box(root, 40,145, 1460,830, WHITE, 34)
-	new("UIGradient", {Rotation = 90, Color = ColorSequence.new(rgb(10,62,130), DEEP)}, body)
-	local edge = stroke(body, SUB, 6)
-	self:Paint(function(a) edge.Color = a end)
-	if asset(cfg.FrameImage) ~= "" then
-		new("ImageLabel", {Image = asset(cfg.FrameImage), Size = sc(1,1), BackgroundTransparency = 1, ZIndex = 5}, root)
-	end
-	local inner = box(root, 286,220, 1190,668, DEEP, 22, .1)
-	stroke(inner, SUB, 2)
-
-	-- logo + tagline (ลากหน้าต่างจากตรงนี้)
-	local logo = new("ImageButton", {Image = asset(cfg.Logo), Position = off(378,5), Size = off(710,190),
-		BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 6}, root)
-	if logo.Image == "" then
-		local t = label(logo, cfg.Title or "UNFLOW", 0,20, 710,150, 110, rgb(120,215,255), true)
-		t.Font, t.TextXAlignment = Enum.Font.FredokaOne, Enum.TextXAlignment.Center
-		new("UIStroke", {Color = rgb(0,90,200), Thickness = 5,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual}, t)
-	end
-	local tag = button(root, "✦   " .. (cfg.Tagline or "Flow Beyond Limits") .. "   ✦", 627,187, 276,32, DEEP, 16)
-	tag.ZIndex = 7
-	stroke(tag)
-
-	local drag, from, start
-	self:Connect(logo.InputBegan, function(i)
-		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-			drag, from, start = true, i.Position, root.Position
-		end
-	end)
-	self:Connect(UIS.InputChanged, function(i)
-		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-			local d = i.Position - from
-			root.Position = UDim2.new(start.X.Scale, start.X.Offset + d.X, start.Y.Scale, start.Y.Offset + d.Y)
-		end
-	end)
-	self:Connect(UIS.InputEnded, function(i)
-		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end
-	end)
-
-	-- ปุ่ม - □ X
-	for i, s in ipairs({"—", "□", "✕"}) do
-		local b = button(root, s, ({1271,1339,1405})[i], 140, 55, 47, PANEL, 10)
-		b.TextSize, b.ZIndex = 22, 7
-		stroke(b)
-		self:Connect(b.Activated, function()
-			if i == 2 then zoom = zoom == 0.82 and 0.98 or 0.82 fit() else self:SetVisible(false) end
-		end)
-	end
-
-	-- โปรไฟล์
-	local card = box(root, 62,202, 206,162, PANEL, 26)
-	stroke(card, SUB, 2)
-	local av = round(new("ImageLabel", {Image = asset(cfg.Avatar), Position = off(18,22), Size = off(108,108),
-		BackgroundColor3 = DEEP}, card), 54)
-	stroke(av, SUB, 3)
-	label(card, cfg.Title or "UNFLOW", 135,76, 70,18, 14, WHITE, true)
-	label(card, "UI Library", 135,95, 70,16, 12, rgb(170,225,255))
-	local badge = button(card, cfg.Badge or "Premium", 114,122, 82,26, WHITE, 13)
-	self:Paint(function(a) badge.BackgroundColor3 = a end)
-
-	-- search
-	local sb = box(root, 68,383, 193,37, DEEP, 18)
-	stroke(sb, LINE, 1, .3)
-	label(sb, "⌕", 16,0, 20,34, 22)
-	local search = new("TextBox", {Position = off(46,0), Size = off(135,37), BackgroundTransparency = 1,
-		PlaceholderText = "Search...", TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false}, sb)
-	self:Connect(search:GetPropertyChangedSignal("Text"), function()
-		local q = search.Text:lower()
-		for _, r in ipairs(self.Rows) do
-			r.Frame.Visible = q == "" or r.Name:lower():find(q, 1, true) ~= nil
-		end
-	end)
-
-	self.Nav = new("ScrollingFrame", {Position = off(62,440), Size = off(210,420), BackgroundTransparency = 1,
-		BorderSizePixel = 0, ScrollBarThickness = 0, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = off(0,0)}, root)
-	new("UIListLayout", {Padding = UDim.new(0,5), SortOrder = Enum.SortOrder.LayoutOrder}, self.Nav)
-
-	-- session
-	local ses = box(root, 66,869, 201,64, PANEL, 16)
-	stroke(ses)
-	label(ses, "◷", 16,15, 34,34, 34)
-	label(ses, "Session", 62,12, 80,18, 14)
-	local clock = label(ses, "00:00:00", 62,34, 70,18, 12)
-	label(ses, "●", 130,34, 14,18, 14, rgb(50,235,110))
-	label(ses, "Active", 147,34, 50,18, 13, WHITE, true)
-	local t0, last = os.clock(), -1
-	self:Connect(RunService.Heartbeat, function()
-		local s = math.floor(os.clock() - t0)
-		if s ~= last then
-			last = s
-			clock.Text = ("%02d:%02d:%02d"):format(s // 3600, s // 60 % 60, s % 60)
-		end
-		if self.Rainbow then self:SetAccent(Color3.fromHSV(os.clock() * .12 % 1, .8, 1)) end
-	end)
-
-	-- footer
-	local note = box(root, 305,897, 420,67, PANEL, 14)
-	stroke(note, LINE, 1, .4)
-	label(note, "🔔", 18,16, 34,34, 26)
-	label(note, "●", 66,13, 16,20, 18, rgb(50,235,110))
-	self.NoteTitle = label(note, "UNFLOW UI Loaded!", 100,14, 310,18, 14, WHITE, true)
-	self.NoteText = label(note, "Enjoy and have fun. Stay safe!", 100,36, 310,18, 13, rgb(190,220,255))
-
-	local function action(text, x, w, color, fg, fn)
-		local b = button(root, text, x,908, w,53, color, 12)
-		b.TextColor3, b.TextSize = fg or WHITE, 16
-		stroke(b, SUB, 2)
-		self:Connect(b.Activated, fn)
-	end
-	action("💾  Save", 901,165, rgb(10,105,200), nil, function() self:Save() end)
-	action("⟳  Reset", 1082,168, rgb(200,235,255), DEEP, function() self:Reset() end)
-	action("⏻  Unload", 1266,170, rgb(215,30,60), nil, function() self:Destroy() end)
-
-	self:Connect(UIS.InputBegan, function(i, processed)
-		if not processed and table.find(self.ToggleKeys, i.KeyCode) then self:SetVisible(not root.Visible) end
-	end)
-	self.Blur = new("BlurEffect", {Size = 0, Name = "UnflowBlur"}, Lighting)
-	self.BlurOn = false
-	return self
-end
-
 function Library:SetVisible(v)
 	self.Root.Visible = v
 	self.Blur.Size = (v and self.BlurOn) and 14 or 0
@@ -258,7 +114,7 @@ function Library:SelectTab(tab)
 	for _, t in ipairs(self.Tabs) do
 		local on = t == tab
 		t.Page.Visible = on
-		t.Button.BackgroundTransparency = on and 0 or 1
+		t.Button.ImageTransparency = on and 0 or 1
 	end
 end
 
@@ -307,40 +163,11 @@ end
 local Tab, Section = {}, {}
 Tab.__index, Section.__index = Tab, Section
 
-function Library:AddTab(name, ic)
-	local lib = self
-	local b = button(self.Nav, "", 0,0, 206,53, WHITE, 18)
-	b.LayoutOrder = #self.Tabs
-	self:Paint(function(a) b.BackgroundColor3 = a end)
-	icon(b, ic, 20,13, 28)
-	label(b, name, 74,0, 120,53, 16, WHITE, true)
-
-	local page = new("Frame", {Size = off(1536,1024), BackgroundTransparency = 1, Visible = false}, self.Root)
-	local tab = setmetatable({Lib = lib, Button = b, Page = page, Columns = {}}, Tab)
-	for key, d in pairs({Left = {305,418}, Middle = {739,411}, Right = {1170,290}}) do
-		local col = new("ScrollingFrame", {Position = off(d[1],237), Size = off(d[2],640), BackgroundTransparency = 1,
-			BorderSizePixel = 0, ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = off(0,0)}, page)
-		new("UIListLayout", {Padding = UDim.new(0,14), SortOrder = Enum.SortOrder.LayoutOrder}, col)
-		tab.Columns[key] = col
+function Library:AddTab(name)
+	for _, t in ipairs(self.Tabs) do
+		if t.Name == name then return t end
 	end
-	table.insert(self.Tabs, tab)
-	self:Connect(b.Activated, function() lib:SelectTab(tab) end)
-	if #self.Tabs == 1 then self:SelectTab(tab) end
-	return tab
-end
-
-function Tab:AddBanner(o)
-	local f = round(new("ImageLabel", {Position = off(305,237), Size = off(845,158), Image = asset(o.Image),
-		BackgroundColor3 = rgb(10,100,190), ScaleType = Enum.ScaleType.Crop}, self.Page), 18)
-	stroke(f, SUB, 3)
-	label(f, "✦", 14,28, 30,40, 34)
-	local t = label(f, o.Title or "Welcome back!", 53,44, 500,40, 33, WHITE, true)
-	t.Font = Enum.Font.BuilderSansExtraBold
-	label(f, o.Subtitle or "", 53,92, 500,20, 15, rgb(170,235,255))
-	for _, k in ipairs({"Left", "Middle"}) do
-		local c = self.Columns[k]
-		c.Position, c.Size = off(c.Position.X.Offset, 412), off(c.Size.X.Offset, 465)
-	end
+	error("UNFLOW: ไม่มีแท็บ " .. tostring(name))
 end
 
 function Tab:AddSection(o)
@@ -526,6 +353,300 @@ function Section:AddKeybind(o)
 	label(r, o.Title, 6,6, 110,31, 13)
 	local rebind = keyBox(lib, r, w - 141,6, 95, o.Default, o.Flag, o.Callback, o.OnChanged)
 	gear(lib, r, w - 34,7, rebind)
+end
+
+local NAV = {"Home","Combat","Visuals","Player","World","Utility","Settings"}
+local NAVY = {469,531,588,644,705,765,825}
+local FILES = {L = "unflow_skin_L.png", R = "unflow_skin_R.png", Nav = "unflow_nav.png"}
+
+local function image(cfg, key)
+	if cfg.Images and cfg.Images[key] then return asset(cfg.Images[key]) end
+	local file = FILES[key]
+	assert(getcustomasset and writefile and isfile, "UNFLOW: ไม่มี getcustomasset ให้ส่ง Images = {L=, R=, Nav=} เป็น asset id")
+	if not isfile(file) then
+		local data = game:HttpGet((cfg.BaseUrl or BASE) .. file)
+		assert(data:sub(2, 4) == "PNG", "UNFLOW: โหลด " .. file .. " ไม่ได้")
+		writefile(file, data)
+	end
+	return getcustomasset(file)
+end
+
+local function hit(lib, parent, x, y, w, h, fn)
+	local b = new("TextButton", {Position = off(x,y), Size = off(w,h), BackgroundTransparency = 1, ZIndex = 5}, parent)
+	lib:Connect(b.Activated, fn)
+	return b
+end
+
+local function isPointer(t)
+	return t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch
+end
+
+function Library:On(flag, fn)
+	self.Handlers[flag] = fn
+	if self.Flags[flag] then task.spawn(fn, self.Flags[flag].Value) end
+end
+
+function Library:Emit(flag, v)
+	if self.Flags[flag] then self.Flags[flag].Value = v end
+	if self.Handlers[flag] then task.spawn(self.Handlers[flag], v) end
+end
+
+---------------------------------------------------------------- Home (ตำแหน่งพิกเซลตาม mockup)
+local function homeToggle(lib, page, flag, x, y, default, key, keyX, keyW, gearX)
+	local sw = button(page, "", x,y, 51,31, OFF, 16)
+	local knob = box(sw, 3,3, 25,25, WHITE, 13)
+	local value = false
+	local function paint(a)
+		sw.BackgroundColor3 = value and a or OFF
+		lib:Tween(knob, {Position = off(value and 23 or 3, 3)})
+	end
+	lib:Paint(paint)
+	local function set(v)
+		if v == value then return end
+		value = v
+		paint(lib.Accent)
+		lib:Emit(flag, v)
+	end
+	lib:Flag(flag, false, set)
+	lib.Flags[flag].Default = default
+	lib:Connect(sw.Activated, function() set(not value) end)
+	if key then
+		local b
+		local rebind = keyBox(lib, page, keyX,y, keyW, key, flag .. "_key", function() set(not value) end)
+		for _, c in ipairs(page:GetChildren()) do
+			if c:IsA("TextButton") and c.Position == off(keyX,y) then b = c end
+		end
+		b.BackgroundTransparency = 1
+		b:FindFirstChildOfClass("UIStroke").Transparency = 1
+		hit(lib, page, gearX,y+1, 28,29, rebind)
+	end
+	set(default)
+end
+
+local function homeSlider(lib, page, flag, y, min, max, default, valueY)
+	local bar = button(page, "", 806,y-4, 207,8, rgb(95,140,183), 4)
+	local fill = box(bar, 0,0, 0,8, WHITE, 4)
+	local knob = box(bar, 0,-6, 20,20, WHITE, 10)
+	local ring = stroke(knob, lib.Accent, 3)
+	local grab = new("TextButton", {Position = off(796,y-14), Size = off(227,28), BackgroundTransparency = 1, ZIndex = 5}, page)
+	local num = label(page, "", 1052,valueY, 50,18, 13, WHITE, true)
+	num.TextXAlignment = Enum.TextXAlignment.Center
+	lib:Paint(function(a) fill.BackgroundColor3, ring.Color = a, a end)
+	local value
+	local function set(v)
+		v = math.clamp(math.floor(v + .5), min, max)
+		if v == value then return end
+		value = v
+		local p = (v - min) / (max - min)
+		fill.Size, knob.Position, num.Text = sc(p,1), UDim2.new(p,-10,0,-6), tostring(v)
+		lib:Emit(flag, v)
+	end
+	lib:Flag(flag, default, set)
+	local drag = false
+	local function at(i) set(min + math.clamp((i.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1) * (max - min)) end
+	lib:Connect(grab.InputBegan, function(i) if isPointer(i.UserInputType) then drag = true at(i) end end)
+	lib:Connect(UIS.InputEnded, function(i) if isPointer(i.UserInputType) then drag = false end end)
+	lib:Connect(UIS.InputChanged, function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then at(i) end
+	end)
+	hit(lib, page, 1031,y-13, 26,26, function() set(value - 1) end)
+	hit(lib, page, 1099,y-13, 26,26, function() set(value + 1) end)
+	set(default)
+end
+
+local function buildHome(lib, page)
+	local K = Enum.KeyCode
+	for _, d in ipairs({{"Auto Farm",510,true,K.F}, {"Auto Quest",584,false,K.T}, {"Auto Collect",657,true,K.G},
+		{"Fast Attack",731,false,K.R}, {"Inf Stamina",807,true,K.V}}) do
+		homeToggle(lib, page, d[1], 557,d[2], d[3], d[4], 627,37, 673)
+	end
+	homeSlider(lib, page, "Walk Speed", 519, 0,200, 120, 485)
+	homeSlider(lib, page, "Jump Power", 573, 0,225, 100, 539)
+	homeSlider(lib, page, "Gravity", 628, 0,350, 196, 594)
+	homeSlider(lib, page, "FOV", 771, 30,142, 90, 735)
+	homeToggle(lib, page, "No Clip", 975,791, false, K.C, 1042,43, 1096)
+	homeToggle(lib, page, "Fly", 975,831, false, K.Z, 1042,43, 1096)
+
+	homeToggle(lib, page, "UI Blur", 1385,469, true)
+	homeToggle(lib, page, "Animations", 1385,510, true)
+	homeToggle(lib, page, "Rainbow Mode", 1385,549, false)
+	lib.Handlers["UI Blur"] = function(v) lib:SetBlur(v) end
+	lib.Handlers["Animations"] = function(v) lib.Animations = v end
+	lib.Handlers["Rainbow Mode"] = function(v)
+		lib.Rainbow = v
+		if not v then lib:SetAccent(lib.Flags.Accent.Value) end
+	end
+	lib:SetBlur(true)
+
+	-- accent swatches
+	local colors = {rgb(1,165,253), rgb(205,80,255), rgb(0,230,250), rgb(20,185,245), rgb(255,255,255)}
+	local rings = {}
+	local function setAccent(c)
+		for col, ring in pairs(rings) do ring.Transparency = col == c and 0 or 1 end
+		lib:SetAccent(c == colors[5] and rgb(150,200,235) or c)
+		lib:Emit("Accent", c)
+	end
+	lib:Flag("Accent", colors[1], setAccent)
+	for i, x in ipairs({1211,1265,1317,1370,1422}) do
+		local o = round(new("Frame", {Position = off(x-21,412), Size = off(42,42), BackgroundTransparency = 1}, page), 21)
+		rings[colors[i]] = stroke(o, WHITE, 2, i == 1 and 0 or 1)
+		box(o, 4,4, 34,34, colors[i], 17)
+		hit(lib, page, x-21,412, 42,42, function() setAccent(colors[i]) end)
+	end
+
+	-- theme dropdown
+	local themes = {"UNFLOW (Default)", "Violet", "Aqua"}
+	local main = label(page, "♛   " .. themes[1], 1207,339, 200,34, 13, WHITE, true)
+	local list = box(page, 1192,377, 248,100, DEEP, 8)
+	list.Visible, list.ZIndex = false, 10
+	stroke(list)
+	local function setTheme(name)
+		main.Text, list.Visible = "♛   " .. name, false
+		setAccent(colors[table.find(themes, name) or 1])
+		lib:Emit("Theme", name)
+	end
+	lib:Flag("Theme", themes[1], setTheme)
+	for i, name in ipairs(themes) do
+		local b = button(list, name, 4, 4 + (i-1)*31, 240,29, PANEL2, 6)
+		lib:Connect(b.Activated, function() setTheme(name) end)
+	end
+	hit(lib, page, 1192,339, 248,34, function() list.Visible = not list.Visible end)
+
+	-- keybinds ด้านขวา
+	for i, d in ipairs({{"Open/Close UI",K.RightShift,699}, {"Toggle Menu",K.Insert,748}, {"Screenshot",K.P,799}}) do
+		local press = i == 3 and function()
+			pcall(function()
+				game:GetService("CaptureService"):CaptureScreenshot(function() lib:Notify("Screenshot", "Captured") end)
+			end)
+		end or nil
+		local rebind = keyBox(lib, page, 1302,d[3], 95, d[2], d[1], press,
+			i < 3 and function(k) lib.ToggleKeys[i] = k end or nil)
+		for _, c in ipairs(page:GetChildren()) do
+			if c:IsA("TextButton") and c.Position == off(1302,d[3]) then
+				c.BackgroundTransparency = 1
+				c:FindFirstChildOfClass("UIStroke").Transparency = 1
+			end
+		end
+		hit(lib, page, 1408,d[3]+1, 28,29, rebind)
+	end
+end
+
+function Library.CreateWindow(cfg)
+	cfg = cfg or {}
+	local imgL, imgR, imgNav = image(cfg, "L"), image(cfg, "R"), image(cfg, "Nav")
+	local self = setmetatable({Connections = {}, Painters = {}, Flags = {}, Handlers = {}, Tabs = {}, Rows = {},
+		Accent = rgb(1,165,253), Animations = true, Config = cfg.ConfigFile or "unflow_config.json",
+		OnUnload = cfg.OnUnload, ToggleKeys = {Enum.KeyCode.RightShift, Enum.KeyCode.Insert}}, Library)
+
+	local gui = new("ScreenGui", {Name = "UnflowUI", ResetOnSpawn = false, IgnoreGuiInset = true,
+		DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
+	gui.Parent = (gethui and gethui()) or Players.LocalPlayer:WaitForChild("PlayerGui")
+	self.Gui = gui
+	local root = new("Frame", {AnchorPoint = Vector2.new(.5,.5), Position = sc(.5,.5),
+		Size = off(1536,1024), BackgroundTransparency = 1}, gui)
+	local scale = new("UIScale", {}, root)
+	self.Root = root
+	self.Blur = new("BlurEffect", {Size = 0, Name = "UnflowBlur"}, Lighting)
+	self.BlurOn = false
+	local zoom = 0.85
+	local function fit()
+		local v = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.min(v.X / 1536, v.Y / 1024) * zoom
+	end
+	fit()
+	self:Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), fit)
+
+	for i, id in ipairs({imgL, imgR}) do
+		new("ImageLabel", {Image = id, Position = off((i-1)*768, 0), Size = off(768,1024),
+			BackgroundTransparency = 1, ZIndex = 0}, root)
+	end
+
+	-- เมนูซ้าย
+	for i, name in ipairs(NAV) do
+		local pill = new("ImageButton", {Image = imgNav, ImageRectSize = Vector2.new(206,56), Position = off(61,NAVY[i]-28),
+			Size = off(206,56), BackgroundTransparency = 1, ImageTransparency = 1, ZIndex = 3, AutoButtonColor = false}, root)
+		new("ImageLabel", {Image = imgNav, ImageRectOffset = Vector2.new(0, 56*i), ImageRectSize = Vector2.new(140,48),
+			Position = off(14,4), Size = off(140,48), BackgroundTransparency = 1}, pill)
+		local page = new("Frame", {Size = off(1536,1024), BackgroundTransparency = 1, Visible = false, ZIndex = 2}, root)
+		local tab = setmetatable({Lib = self, Name = name, Button = pill, Page = page, Columns = {}}, Tab)
+		if i > 1 then
+			local cover = box(page, 291,227, 1173,653, DEEP, 20)
+			cover.Active = true
+			for key, d in pairs({Left = {305,418}, Middle = {739,411}, Right = {1170,290}}) do
+				local col = new("ScrollingFrame", {Position = off(d[1],237), Size = off(d[2],636), BackgroundTransparency = 1,
+					BorderSizePixel = 0, ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = off(0,0)}, page)
+				new("UIListLayout", {Padding = UDim.new(0,14), SortOrder = Enum.SortOrder.LayoutOrder}, col)
+				tab.Columns[key] = col
+			end
+		end
+		self.Tabs[i] = tab
+		self:Connect(pill.Activated, function() self:SelectTab(tab) end)
+	end
+	local home = self.Tabs[1].Page
+
+	-- ข้อความที่เปลี่ยนค่าได้
+	self.NoteTitle = label(root, "UNFLOW UI Loaded!", 405,911, 310,18, 14, WHITE, true)
+	self.NoteText = label(root, "Enjoy and have fun. Stay safe!", 405,933, 310,18, 13, rgb(190,220,255))
+	local clock = label(root, "00:00:00", 127,903, 60,18, 13)
+	self.NoteTitle.ZIndex, self.NoteText.ZIndex, clock.ZIndex = 2, 2, 2
+	local search = new("TextBox", {Position = off(112,383), Size = off(142,37), BackgroundTransparency = 1, ZIndex = 4,
+		PlaceholderText = "Search...", TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false}, root)
+
+	buildHome(self, home)
+
+	-- search: หรี่แถวที่ไม่ตรง
+	local shades = {}
+	for _, d in ipairs({{"Auto Farm",321,493,389,64}, {"Auto Quest",321,567,389,64}, {"Auto Collect",321,641,389,64},
+		{"Fast Attack",321,715,389,64}, {"Inf Stamina",321,790,389,66}, {"Walk Speed",755,484,382,50},
+		{"Jump Power",755,538,382,50}, {"Gravity",755,593,382,50}, {"FOV",755,735,382,50},
+		{"No Clip",755,787,382,38}, {"Fly",755,827,382,38}}) do
+		local f = box(home, d[2],d[3], d[4],d[5], DEEP, 11, .25)
+		f.ZIndex, f.Visible = 8, false
+		shades[d[1]] = f
+	end
+	self:Connect(search:GetPropertyChangedSignal("Text"), function()
+		local q = search.Text:lower()
+		for name, f in pairs(shades) do f.Visible = q ~= "" and not name:lower():find(q, 1, true) end
+		for _, r in ipairs(self.Rows) do r.Frame.Visible = q == "" or r.Name:lower():find(q, 1, true) ~= nil end
+	end)
+
+	-- ปุ่มบนภาพ
+	hit(self, root, 1271,140, 55,47, function() self:SetVisible(false) end)
+	hit(self, root, 1339,140, 55,47, function() zoom = zoom == 0.85 and 1 or 0.85 fit() end)
+	hit(self, root, 1405,140, 55,47, function() self:SetVisible(false) end)
+	hit(self, root, 901,908, 165,53, function() self:Save() end)
+	hit(self, root, 1082,908, 168,53, function() self:Reset() end)
+	hit(self, root, 1266,908, 170,53, function() self:Destroy() end)
+
+	-- ลากจากโลโก้
+	local handle = new("TextButton", {Position = off(390,20), Size = off(690,165), BackgroundTransparency = 1, ZIndex = 5}, root)
+	local drag, from, start
+	self:Connect(handle.InputBegan, function(i)
+		if isPointer(i.UserInputType) then drag, from, start = true, i.Position, root.Position end
+	end)
+	self:Connect(UIS.InputChanged, function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - from
+			root.Position = UDim2.new(start.X.Scale, start.X.Offset + d.X, start.Y.Scale, start.Y.Offset + d.Y)
+		end
+	end)
+	self:Connect(UIS.InputEnded, function(i) if isPointer(i.UserInputType) then drag = false end end)
+
+	local t0, last = os.clock(), -1
+	self:Connect(RunService.Heartbeat, function()
+		local s = math.floor(os.clock() - t0)
+		if s ~= last then
+			last = s
+			clock.Text = ("%02d:%02d:%02d"):format(s // 3600, s // 60 % 60, s % 60)
+		end
+		if self.Rainbow then self:SetAccent(Color3.fromHSV(os.clock() * .12 % 1, .8, 1)) end
+	end)
+	self:Connect(UIS.InputBegan, function(i, processed)
+		if not processed and table.find(self.ToggleKeys, i.KeyCode) then self:SetVisible(not root.Visible) end
+	end)
+	self:SelectTab(self.Tabs[1])
+	self:SetBlur(self.BlurOn)
+	return self
 end
 
 return Library
