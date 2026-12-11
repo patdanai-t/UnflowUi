@@ -10,13 +10,13 @@ local Library = {}
 Library.__index = Library
 
 Library.Theme = {
-	Background = Color3.fromRGB(5, 17, 37),
-	Panel = Color3.fromRGB(9, 31, 58),
-	PanelLight = Color3.fromRGB(12, 44, 76),
-	PanelDeep = Color3.fromRGB(7, 24, 47),
-	Stroke = Color3.fromRGB(39, 180, 237),
-	Accent = Color3.fromRGB(24, 205, 246),
-	AccentDark = Color3.fromRGB(0, 129, 205),
+	Background = Color3.fromRGB(5, 20, 42),
+	Panel = Color3.fromRGB(9, 35, 65),
+	PanelLight = Color3.fromRGB(13, 52, 86),
+	PanelDeep = Color3.fromRGB(7, 27, 52),
+	Stroke = Color3.fromRGB(46, 203, 248),
+	Accent = Color3.fromRGB(22, 211, 250),
+	AccentDark = Color3.fromRGB(0, 143, 211),
 	Text = Color3.fromRGB(239, 249, 255),
 	Muted = Color3.fromRGB(150, 189, 216),
 	Green = Color3.fromRGB(53, 229, 149),
@@ -87,7 +87,8 @@ local function createCard(parent: Instance, titleText: string, subtitle: string,
 		ClipsDescendants = true,
 	}, parent)
 	corner(card, 14)
-	stroke(card, Library.Theme.Stroke, 0.25, 1.2)
+	stroke(card, Library.Theme.Accent, 0.62, 4)
+	stroke(card, Library.Theme.Stroke, 0.12, 1.4)
 	addGradient(card, Library.Theme.PanelLight, Library.Theme.PanelDeep)
 	local iconLabel = text(card, icon or "✦", 22, Library.Theme.Accent, true)
 	iconLabel.Position = UDim2.fromOffset(14, 8)
@@ -113,6 +114,9 @@ function Library.new(options: {[string]: any}?)
 	self.Name = self.Options.Name or "UNFLOW"
 	self.Subtitle = self.Options.Subtitle or "Flow Beyond Limits"
 	self.LogoImage = self.Options.LogoImage or ""
+	self.HeaderImage = self.Options.HeaderImage or ""
+	self.HeroImage = self.Options.HeroImage or ""
+	self.AvatarImage = self.Options.AvatarImage or ""
 	self.Unloaded = false
 	self._connections = {}
 	self._tabs = {}
@@ -133,42 +137,45 @@ function Library.new(options: {[string]: any}?)
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromScale(0.88, 0.82),
+		Size = UDim2.fromScale(0.94, 0.86),
 		BackgroundColor3 = Library.Theme.Background,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui) :: Frame
 	self.Window = shell
 	corner(shell, 20)
-	stroke(shell, Library.Theme.Accent, 0.08, 2)
-	addGradient(shell, Color3.fromRGB(8, 38, 72), Library.Theme.Background)
+	stroke(shell, Library.Theme.Accent, 0.58, 6)
+	stroke(shell, Library.Theme.Accent, 0.04, 1.5)
+	addGradient(shell, Color3.fromRGB(10, 39, 72), Library.Theme.Background)
 	new("UISizeConstraint", {MinSize = Vector2.new(320, 120), MaxSize = Vector2.new(1320, 840)}, shell)
 
 	local top = new("Frame", {
 		Name = "TopBar",
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 68),
+		Size = UDim2.new(1, 0, 0, 78),
 	}, shell)
-	local logo = new("ImageLabel", {
-		Name = "Logo",
-		BackgroundTransparency = 1,
-		Image = self.LogoImage,
-		ImageTransparency = self.LogoImage == "" and 1 or 0,
-		ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromOffset(18, 8),
-		Size = UDim2.fromOffset(54, 50),
-	}, top)
-	if self.LogoImage == "" then
-		local brand = text(top, self.Name, 29, Library.Theme.Text, true)
-		brand.Position = UDim2.fromOffset(24, 4)
-		brand.Size = UDim2.fromOffset(250, 38)
-		local tagline = text(top, self.Subtitle, 10, Library.Theme.Accent, false)
-		tagline.Position = UDim2.fromOffset(27, 37)
-		tagline.Size = UDim2.fromOffset(250, 18)
+	if self.HeaderImage ~= "" then
+		new("ImageLabel", {
+			Name = "HeaderArtwork", BackgroundTransparency = 1, Image = self.HeaderImage,
+			ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, -5), Size = UDim2.fromOffset(500, 88),
+		}, top)
 	else
-		local tagline = text(top, self.Subtitle, 10, Library.Theme.Accent, false)
-		tagline.Position = UDim2.fromOffset(76, 40)
-		tagline.Size = UDim2.fromOffset(250, 18)
+		local brand = text(top, self.Name, 31, Library.Theme.Text, true)
+		brand.AnchorPoint = Vector2.new(0.5, 0)
+		brand.Position = UDim2.new(0.5, 0, 0, -1)
+		brand.Size = UDim2.fromOffset(360, 43)
+		brand.TextXAlignment = Enum.TextXAlignment.Center
+		brand.TextStrokeColor3 = Library.Theme.AccentDark
+		brand.TextStrokeTransparency = 0.35
+		local tagline = text(top, self.Subtitle, 10, Library.Theme.Accent, true)
+		tagline.AnchorPoint = Vector2.new(0.5, 0)
+		tagline.Position = UDim2.new(0.5, 0, 0, 43)
+		tagline.Size = UDim2.fromOffset(310, 18)
+		tagline.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	if self.LogoImage ~= "" then
+		new("ImageLabel", {Name = "SmallLogo", BackgroundTransparency = 1, Image = self.LogoImage, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(14, 6), Size = UDim2.fromOffset(62, 62)}, top)
 	end
 	local controls = new("Frame", {
 		BackgroundTransparency = 1,
@@ -186,8 +193,8 @@ function Library.new(options: {[string]: any}?)
 	local layout = new("Frame", {
 		Name = "Layout",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(12, 70),
-		Size = UDim2.new(1, -24, 1, -82),
+		Position = UDim2.fromOffset(12, 78),
+		Size = UDim2.new(1, -24, 1, -90),
 	}, shell)
 	local nav = new("Frame", {
 		Name = "Navigation",
@@ -201,7 +208,7 @@ function Library.new(options: {[string]: any}?)
 	local avatar = new("ImageLabel", {
 		Name = "Avatar",
 		BackgroundColor3 = Library.Theme.Panel,
-		Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(player.UserId) .. "&w=150&h=150",
+		Image = self.AvatarImage ~= "" and self.AvatarImage or "rbxthumb://type=AvatarHeadShot&id=" .. tostring(player.UserId) .. "&w=150&h=150",
 		Position = UDim2.fromOffset(10, 11),
 		Size = UDim2.fromOffset(66, 66),
 		ScaleType = Enum.ScaleType.Crop,
@@ -250,7 +257,8 @@ function Library.new(options: {[string]: any}?)
 		Size = UDim2.new(1, -4, 0, 38),
 		LayoutOrder = 0,
 	})
-	corner(homeButton, 10)
+	corner(homeButton, 10); stroke(homeButton, Library.Theme.Accent, 0.1, 1.4)
+	addGradient(homeButton, Color3.fromRGB(29, 208, 245), Color3.fromRGB(0, 122, 204), 0)
 	local session = new("Frame", {BackgroundColor3 = Library.Theme.PanelLight, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(1, -20, 0, 48)}, nav)
 	corner(session, 11)
 	text(session, "◷   SESSION", 9, Library.Theme.Muted, true).Position = UDim2.fromOffset(10, 4)
@@ -332,60 +340,186 @@ function Library:_makeHome()
 	local main = self._main :: Frame
 	local home = new("Frame", {Name = "Home", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1)}, main)
 	self._home = home
-	local center = new("Frame", {Name = "Dashboard", BackgroundTransparency = 1, Size = UDim2.new(0.73, -6, 1, 0)}, home)
-	local hero = new("Frame", {BackgroundColor3 = Library.Theme.PanelLight, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 108), ClipsDescendants = true}, center)
-	corner(hero, 15); stroke(hero, Library.Theme.Accent, 0.15, 1.5)
-	addGradient(hero, Color3.fromRGB(5, 100, 163), Color3.fromRGB(10, 32, 69), 0)
-	local sparkle = text(hero, "✧", 48, Color3.fromRGB(117, 238, 255), true)
-	sparkle.Position = UDim2.new(1, -76, 0, 2); sparkle.Size = UDim2.fromOffset(70, 70)
+	local center = new("Frame", {Name = "Dashboard", BackgroundTransparency = 1, Size = UDim2.new(0.73, -7, 1, -68)}, home)
+	local hero = new("Frame", {BackgroundColor3 = Library.Theme.PanelLight, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 116), ClipsDescendants = true}, center)
+	corner(hero, 16); stroke(hero, Library.Theme.Accent, 0.08, 1.5)
+	addGradient(hero, Color3.fromRGB(3, 112, 174), Color3.fromRGB(7, 36, 76), 0)
+	if self.HeroImage ~= "" then
+		new("ImageLabel", {Name = "HeroArtwork", BackgroundTransparency = 1, Image = self.HeroImage, ScaleType = Enum.ScaleType.Crop, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.45, 0, 1, -8)}, hero)
+	else
+		local splash = new("Frame", {BackgroundColor3 = Color3.fromRGB(28, 176, 230), BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -22, 0.5, 0), Size = UDim2.new(0.35, 0, 0, 92), Rotation = -12}, hero)
+		corner(splash, 42)
+		local sparkle = text(hero, "✦", 42, Color3.fromRGB(133, 240, 255), true)
+		sparkle.Position = UDim2.new(1, -72, 0, 8); sparkle.Size = UDim2.fromOffset(58, 58)
+	end
 	local welcome = text(hero, "Welcome back!", 24, Library.Theme.Text, true)
-	welcome.Position = UDim2.fromOffset(24, 22); welcome.Size = UDim2.new(0.66, -24, 0, 34)
+	welcome.Position = UDim2.fromOffset(24, 22); welcome.Size = UDim2.new(0.58, -24, 0, 34)
 	local detail = text(hero, "Unlock your full potential with " .. self.Name .. ".", 12, Color3.fromRGB(174, 229, 249), false)
-	detail.Position = UDim2.fromOffset(25, 59); detail.Size = UDim2.new(0.68, -25, 0, 24)
-	local grid = new("Frame", {BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 120), Size = UDim2.new(1, 0, 1, -120)}, center)
+	detail.Position = UDim2.fromOffset(25, 61); detail.Size = UDim2.new(0.6, -25, 0, 22)
+	local grid = new("Frame", {BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 127), Size = UDim2.new(1, 0, 1, -127)}, center)
 	new("UIGridLayout", {
 		CellPadding = UDim2.fromOffset(10, 10),
 		CellSize = UDim2.new(0.5, -5, 0.5, -5),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 	self._homeGrid = grid
-	self:_homeCard(grid, "Main Features", "Essential game enhancements", "✦", "Auto Farm|Automatically farm items|Auto Quest|Complete quests automatically|Auto Collect|Collect drops & chests|Fast Attack|Reduce attack cooldown|Inf Stamina|Unlimited stamina")
-	self:_homeCard(grid, "Player Settings", "Customize your abilities", "♟", "Walk Speed|120|Jump Power|100|Gravity|196")
-	self:_homeCard(grid, "Misc Settings", "Additional customization", "⚙", "FOV|90|No Clip|Toggle|Fly|Toggle")
-	local rail = new("Frame", {Name = "QuickSettings", BackgroundTransparency = 1, Position = UDim2.new(0.75, 0, 0, 0), Size = UDim2.new(0.25, 0, 1, 0)}, home)
+	self:_makeFeatureCard(grid)
+	self:_makePlayerCard(grid)
+	local spacer = new("Frame", {Name = "GridSpacer", BackgroundTransparency = 1, LayoutOrder = 3}, grid)
+	local misc = self:_makeMiscCard(grid)
+	misc.LayoutOrder = 4
+	local rail = new("Frame", {Name = "QuickSettings", BackgroundTransparency = 1, Position = UDim2.new(0.75, 0, 0, 0), Size = UDim2.new(0.25, 0, 1, -68)}, home)
 	new("UIListLayout", {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, rail)
-	local appearance = self:_homeCard(rail, "Appearance", "Style & theme", "◉", "Theme|UNFLOW Default|Accent Color|Cyan|UI Blur|ON|Animations|ON")
-	appearance.Size = UDim2.new(1, 0, 0.54, -5)
-	appearance.LayoutOrder = 1
-	local keybinds = self:_homeCard(rail, "Keybinds", "Quick controls", "⌨", "Open / Close|RightShift|Toggle Menu|Insert|Screenshot|P")
-	keybinds.Size = UDim2.new(1, 0, 0.43, -5)
-	keybinds.LayoutOrder = 2
+	self:_makeAppearanceCard(rail)
+	self:_makeKeybindCard(rail)
+	self:_makeFooter(home)
 	self:_setPage(home)
 end
 
-function Library:_homeCard(parent: Instance, titleText: string, subtitle: string, icon: string, rows: string)
+local function homeCard(parent: Instance, name: string, titleText: string, subtitle: string, icon: string, size: UDim2, order: number)
 	local card, body = createCard(parent, titleText, subtitle, icon)
-	local rowData = string.split(rows, "|")
-	local list = new("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, body)
-	for i = 1, #rowData, 2 do
-		local labelText = rowData[i]
-		local valueText = rowData[i + 1] or ""
-		local row = new("Frame", {BackgroundColor3 = Library.Theme.PanelDeep, BackgroundTransparency = 0.16, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 28)}, body)
-		corner(row, 8)
-		local label = text(row, "  " .. labelText, 10, Library.Theme.Text, true)
-		label.Size = UDim2.new(0.66, -4, 1, 0)
-		local right = button(row, "Value", {Text = valueText == "Toggle" and "●" or valueText, TextSize = 10, TextColor3 = Library.Theme.Accent, BackgroundColor3 = Library.Theme.PanelLight, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.new(0.32, -2, 0, 22)})
-		corner(right, 7)
-		if valueText == "Toggle" then
-			local on = false
-			right.Activated:Connect(function()
-				on = not on
-				tween(right, 0.15, {BackgroundColor3 = on and Library.Theme.AccentDark or Library.Theme.PanelLight, TextColor3 = on and Library.Theme.Text or Library.Theme.Muted})
-				right.Text = on and "ON" or "OFF"
-			end)
-		end
+	card.Name = name; card.Size = size; card.LayoutOrder = order
+	return card, body
+end
+
+local function homeRow(parent: Instance, name: string, height: number)
+	local row = new("Frame", {Name = name, BackgroundColor3 = Library.Theme.PanelDeep, BackgroundTransparency = 0.1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, height)}, parent)
+	corner(row, 9); return row
+end
+
+local function homeSwitch(parent: Instance, name: string, position: UDim2, initial: boolean?, callback: ((boolean) -> ())?)
+	local on = initial == true
+	local control = button(parent, name, {BackgroundColor3 = on and Library.Theme.Accent or Color3.fromRGB(53, 76, 101), Position = position, Size = UDim2.fromOffset(42, 23)})
+	corner(control, 12)
+	local knob = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = on and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(17, 17)}, control)
+	corner(knob, 9)
+	control.Activated:Connect(function()
+		on = not on
+		tween(control, 0.14, {BackgroundColor3 = on and Library.Theme.Accent or Color3.fromRGB(53, 76, 101)})
+		tween(knob, 0.14, {Position = on and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)})
+		if callback then callback(on) end
+	end)
+	return control
+end
+
+local function homeSliderRow(parent: Instance, name: string, labelText: string, valueText: string, fraction: number)
+	local row = homeRow(parent, name, 48)
+	local label = text(row, labelText, 10, Library.Theme.Text, true)
+	label.Position = UDim2.fromOffset(10, 2); label.Size = UDim2.new(0.7, -10, 0, 18)
+	local value = text(row, valueText, 10, Library.Theme.Text, true)
+	value.TextXAlignment = Enum.TextXAlignment.Right; value.Position = UDim2.new(1, -52, 0, 2); value.Size = UDim2.fromOffset(42, 18)
+	local track = new("Frame", {BackgroundColor3 = Color3.fromRGB(75, 104, 132), BorderSizePixel = 0, Position = UDim2.new(0, 10, 1, -13), Size = UDim2.new(1, -20, 0, 5)}, row)
+	corner(track, 4)
+	local fill = new("Frame", {BackgroundColor3 = Library.Theme.Accent, BorderSizePixel = 0, Size = UDim2.new(fraction, 0, 1, 0)}, track)
+	corner(fill, 4)
+	local knob = new("Frame", {BackgroundColor3 = Library.Theme.Text, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(fraction, 0, 0.5, 0), Size = UDim2.fromOffset(14, 14)}, track)
+	corner(knob, 7); stroke(knob, Library.Theme.Accent, 0, 1.5)
+	return row
+end
+
+function Library:_makeFeatureCard(parent: Instance)
+	local card, body = homeCard(parent, "MainFeatures", "Main Features", "Essential game enhancements", "●", UDim2.new(0.5, -5, 0.5, -5), 1)
+	local list = new("UIListLayout", {Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder}, body)
+	local features = {
+		{"Auto Farm", "Automatically farm items", true, "F"},
+		{"Auto Quest", "Complete quests automatically", false, "T"},
+		{"Auto Collect", "Collect drops & chests", true, "G"},
+		{"Fast Attack", "Reduce attack cooldown", false, "R"},
+		{"Inf Stamina", "Unlimited stamina", true, "V"},
+	}
+	for index, item in ipairs(features) do
+		local row = homeRow(body, "Feature" .. index, 42); row.LayoutOrder = index
+		local title = text(row, item[1], 10, Library.Theme.Text, true)
+		title.Position = UDim2.fromOffset(9, 3); title.Size = UDim2.new(0.5, -8, 0, 16)
+		local desc = text(row, item[2], 8, Library.Theme.Muted, false)
+		desc.Position = UDim2.fromOffset(9, 20); desc.Size = UDim2.new(0.56, -8, 0, 15)
+		homeSwitch(row, "Toggle", UDim2.new(1, -106, 0.5, -11), item[3], function(value)
+			self:SetStatus(item[1] .. (value and " enabled" or " disabled"))
+		end)
+		local key = button(row, "Keybind", {Text = item[4], TextSize = 10, TextColor3 = Library.Theme.Text, BackgroundColor3 = Library.Theme.PanelLight, Position = UDim2.new(1, -55, 0.5, -13), Size = UDim2.fromOffset(31, 26)})
+		corner(key, 7); stroke(key, Library.Theme.Stroke, 0.48)
+		local gear = text(row, "+", 15, Library.Theme.Muted, true)
+		gear.TextXAlignment = Enum.TextXAlignment.Center; gear.Position = UDim2.new(1, -23, 0, 0); gear.Size = UDim2.fromOffset(20, 42)
 	end
-	return card, list
+	return card
+end
+
+function Library:_makePlayerCard(parent: Instance)
+	local card, body = homeCard(parent, "PlayerSettings", "Player Settings", "Customize your abilities", "P", UDim2.new(0.5, -5, 0.5, -5), 2)
+	local list = new("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, body)
+	homeSliderRow(body, "WalkSpeed", "Walk Speed", "120", 0.58).LayoutOrder = 1
+	homeSliderRow(body, "JumpPower", "Jump Power", "100", 0.43).LayoutOrder = 2
+	homeSliderRow(body, "Gravity", "Gravity", "196", 0.61).LayoutOrder = 3
+	return card
+end
+
+function Library:_makeMiscCard(parent: Instance)
+	local card, body = homeCard(parent, "MiscSettings", "Misc Settings", "Additional customization", "⚙", UDim2.new(0.5, -5, 0.5, -5), 4)
+	local list = new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, body)
+	homeSliderRow(body, "FOV", "FOV", "90", 0.55).LayoutOrder = 1
+	for index, labelText in ipairs({"No Clip", "Fly"}) do
+		local row = homeRow(body, "MiscToggle" .. index, 38); row.LayoutOrder = index + 1
+		local label = text(row, labelText, 10, Library.Theme.Text, true)
+		label.Position = UDim2.fromOffset(9, 0); label.Size = UDim2.new(0.56, -8, 1, 0)
+		homeSwitch(row, "Toggle", UDim2.new(1, -55, 0.5, -11), false, function(value)
+			self:SetStatus(labelText .. (value and " enabled" or " disabled"))
+		end)
+		local key = button(row, "Keybind", {Text = index == 1 and "C" or "Z", TextSize = 10, TextColor3 = Library.Theme.Text, BackgroundColor3 = Library.Theme.PanelLight, Position = UDim2.new(1, -103, 0.5, -12), Size = UDim2.fromOffset(34, 24)})
+		corner(key, 7)
+	end
+	return card
+end
+
+function Library:_makeAppearanceCard(parent: Instance)
+	local card, body = homeCard(parent, "Appearance", "Appearance", "Style & theme", "●", UDim2.new(1, 0, 0.55, -5), 1)
+	local list = new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, body)
+	local theme = homeRow(body, "Theme", 34); theme.LayoutOrder = 1
+	text(theme, "Theme", 10, Library.Theme.Text, true).Position = UDim2.fromOffset(8, 0)
+	local themeButton = button(theme, "ThemeSelect", {Text = "UNFLOW (Default)  ▾", TextSize = 9, TextColor3 = Library.Theme.Accent, BackgroundColor3 = Library.Theme.PanelLight, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.new(0.56, 0, 0, 25)})
+	corner(themeButton, 7); stroke(themeButton, Library.Theme.Stroke, 0.55)
+	local colors = homeRow(body, "AccentColors", 38); colors.LayoutOrder = 2
+	text(colors, "Accent Color", 9, Library.Theme.Text, true).Position = UDim2.fromOffset(8, 0)
+	local swatches = {Library.Theme.Accent, Color3.fromRGB(208, 75, 228), Color3.fromRGB(0, 211, 222), Color3.fromRGB(0, 163, 224), Color3.fromRGB(245, 250, 255)}
+	for index, color in ipairs(swatches) do
+		local swatch = button(colors, "Swatch" .. index, {BackgroundColor3 = color, Position = UDim2.new(0.43 + (index - 1) * 0.115, 0, 0.5, -10), Size = UDim2.fromOffset(20, 20)})
+		corner(swatch, 12); if index == 1 then stroke(swatch, Library.Theme.Text, 0, 2) end
+	end
+	for index, labelText in ipairs({"UI Blur", "Animations", "Rainbow Mode"}) do
+		local row = homeRow(body, "AppearanceToggle" .. index, 34); row.LayoutOrder = index + 2
+		local label = text(row, labelText, 10, Library.Theme.Text, true); label.Position = UDim2.fromOffset(8, 0); label.Size = UDim2.new(0.7, -8, 1, 0)
+		homeSwitch(row, "Toggle", UDim2.new(1, -45, 0.5, -11), index < 3)
+	end
+	return card
+end
+
+function Library:_makeKeybindCard(parent: Instance)
+	local card, body = homeCard(parent, "Keybinds", "Keybinds", "K", UDim2.new(1, 0, 0.43, -5), 2)
+	local list = new("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, body)
+	for index, item in ipairs({{"Open/Close UI", "RightShift"}, {"Toggle Menu", "Insert"}, {"Screenshot", "P"}}) do
+		local row = homeRow(body, "Keybind" .. index, 36); row.LayoutOrder = index
+		local label = text(row, item[1], 9, Library.Theme.Text, true); label.Position = UDim2.fromOffset(8, 0); label.Size = UDim2.new(0.57, -8, 1, 0)
+		local key = button(row, "Key", {Text = item[2], TextSize = 9, TextColor3 = Library.Theme.Accent, BackgroundColor3 = Library.Theme.PanelLight, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.new(0.42, -4, 0, 26)})
+		corner(key, 8); stroke(key, Library.Theme.Stroke, 0.55)
+		local settings = text(row, "+", 14, Library.Theme.Muted, true); settings.TextXAlignment = Enum.TextXAlignment.Center; settings.Position = UDim2.new(1, -21, 0, 0); settings.Size = UDim2.fromOffset(18, 36)
+	end
+	return card
+end
+
+function Library:_makeFooter(parent: Instance)
+	local footer = new("Frame", {Name = "Footer", BackgroundColor3 = Library.Theme.PanelDeep, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 58)}, parent)
+	corner(footer, 13); stroke(footer, Library.Theme.Stroke, 0.3, 1.2); addGradient(footer, Library.Theme.PanelLight, Library.Theme.PanelDeep, 0)
+	local notice = text(footer, "●   UNFLOW UI Loaded!", 10, Library.Theme.Green, true)
+	notice.Position = UDim2.fromOffset(16, 5); notice.Size = UDim2.new(0.45, -16, 0, 20)
+	local sub = text(footer, "Enjoy and have fun. Stay safe!", 9, Library.Theme.Muted, false)
+	sub.Position = UDim2.fromOffset(17, 25); sub.Size = UDim2.new(0.45, -17, 0, 18)
+	local reset = button(footer, "Reset", {Text = "Reset", TextSize = 10, TextColor3 = Library.Theme.Text, BackgroundColor3 = Color3.fromRGB(197, 230, 245), Position = UDim2.new(0.55, 0, 0, 8), Size = UDim2.new(0.16, -5, 0, 40)})
+	reset.TextColor3 = Color3.fromRGB(13, 49, 78); corner(reset, 11)
+	reset.Activated:Connect(function() self:SetStatus("Settings reset") end)
+	local save = button(footer, "Save", {Text = "Save", TextSize = 10, TextColor3 = Library.Theme.Text, BackgroundColor3 = Library.Theme.AccentDark, Position = UDim2.new(0.72, 0, 0, 8), Size = UDim2.new(0.16, -5, 0, 40)})
+	corner(save, 11); save.Activated:Connect(function() self:SetStatus("Settings saved") end)
+	local unload = button(footer, "Unload", {Text = "Unload", TextSize = 10, TextColor3 = Library.Theme.Text, BackgroundColor3 = Color3.fromRGB(190, 39, 77), Position = UDim2.new(0.89, 0, 0, 8), Size = UDim2.new(0.105, 0, 0, 40)})
+	corner(unload, 11); unload.Activated:Connect(function() self:Destroy() end)
+	self._footerNotice = notice
 end
 
 function Library:_setPage(page: Frame)
@@ -566,6 +700,7 @@ end
 
 function Library:SetStatus(message: string, color: Color3?)
 	if self._status then self._status.Text = "●  " .. message; self._status.TextColor3 = color or Library.Theme.Green end
+	if self._footerNotice then self._footerNotice.Text = "●   " .. message; self._footerNotice.TextColor3 = color or Library.Theme.Green end
 end
 
 function Library:Show()
